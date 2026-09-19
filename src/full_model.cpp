@@ -294,26 +294,26 @@ SEXP archer_fitN_odeint(NumericVector parms,
 
 
     // low resolution troph_prop_estim
-   // arma::vec circ_troph_tot(numRows_u, arma::fill::zeros);
+    arma::vec circ_troph_tot(numRows_u, arma::fill::zeros);
 
-   // for (int j = troph_first_stage; j < troph_last_stage; ++j) {
-   //     circ_troph_tot += subsetMatrix.col(j);
-   // }
+    for (int j = troph_first_stage; j < troph_last_stage; ++j) {
+        circ_troph_tot += subsetMatrix.col(j);
+    }
 
-   // arma::vec troph_prop_estim = circ_troph_tot/circ_iRBC_unique;
+    arma::vec troph_prop_estim = circ_troph_tot/circ_iRBC_unique;
 
 
     //  high resolution troph_prop_estim
-    //arma::vec circ_troph_tot_h(numRows, arma::fill::zeros);
+    arma::vec circ_troph_tot_h(numRows, arma::fill::zeros);
 
-   // for (int j = troph_first_stage; j < troph_last_stage; ++j) {
-   //     circ_troph_tot_h += odeint_output.col(j);
-   // }
+    for (int j = troph_first_stage; j < troph_last_stage; ++j) {
+       circ_troph_tot_h += odeint_output.col(j);
+    }
 
-   // arma::vec troph_prop_estim_h = circ_troph_tot_h/circ_iRBC;
+    arma::vec troph_prop_estim_h = circ_troph_tot_h/circ_iRBC;
 
     // repeat the low resolution trophprop_estim for calculating SSE
-    //arma::vec troph_prop_rep = repeat_subvector(troph_prop_estim, geno);
+    arma::vec troph_prop_rep = repeat_subvector(troph_prop_estim, geno);
 
 
     // low resolution schiz_prop_estim
@@ -389,18 +389,18 @@ SEXP archer_fitN_odeint(NumericVector parms,
 
 
     // calculate troph prop sse:
-   // NumericVector troph_data = data["troph_prop"];
+    NumericVector troph_data = data["troph_prop"];
 
-   // arma::vec squared_diff_troph(troph_data.size());
-   // for (int i = 0; i < troph_data.size(); ++i) {
-   //     if (NumericVector::is_na(troph_data[i])) {
-   //         squared_diff_troph[i] = 0.0;
-   //     } else {
-   //         squared_diff_troph[i] = std::pow(troph_data[i] - troph_prop_rep[i], 2U);
-   //     }
-   // }
+    arma::vec squared_diff_troph(troph_data.size());
+    for (int i = 0; i < troph_data.size(); ++i) {
+        if (NumericVector::is_na(troph_data[i])) {
+            squared_diff_troph[i] = 0.0;
+        } else {
+            squared_diff_troph[i] = std::pow(troph_data[i] - troph_prop_rep[i], 2U);
+        }
+    }
 
-   // double sse_troph = arma::accu(squared_diff_troph);
+    double sse_troph = arma::accu(squared_diff_troph);
 
 
     // calculate schiz prop sse:
@@ -418,7 +418,7 @@ SEXP archer_fitN_odeint(NumericVector parms,
     double sse_schiz = arma::accu(squared_diff_schiz);
 
 
-    double sse = sse_iRBC + sse_ring + sse_schiz;
+    double sse = sse_iRBC + sse_ring + sse_troph + sse_schiz;
 
 
     // ---- RETURN MODE ----
@@ -426,7 +426,7 @@ SEXP archer_fitN_odeint(NumericVector parms,
     if (circ_return) n_trues++;
     if (seq_return) n_trues++;
     if (ring_prop_return) n_trues++;
- //   if (troph_prop_return) n_trues++;
+    if (troph_prop_return) n_trues++;
     if (schiz_prop_return) n_trues++;
     if (output_full_return) n_trues++;
     if (n_trues > 1) {
@@ -439,7 +439,7 @@ SEXP archer_fitN_odeint(NumericVector parms,
     if (circ_return == true) return wrap(circ_iRBC);
     if (seq_return == true) return wrap(seq_iRBC);
     if (ring_prop_return == true) return wrap(ring_prop_estim_h);
-//    if (troph_prop_return == true) return wrap(troph_prop_estim_h);
+    if (troph_prop_return == true) return wrap(troph_prop_estim_h);
     if (schiz_prop_return == true) return wrap(schiz_prop_estim_h);
     if (output_full_return == true) return wrap(odeint_output);
 
