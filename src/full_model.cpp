@@ -24,7 +24,8 @@ ArcherInfo extract_parms_cpp(const NumericVector& parms,
                              const double& pfCycleLength,
                              const double& inflec,
                              const double& ring_duration,
-                             const double& seq_upper) {
+                             const double& seq_upper,
+                             const double& start_age) {
 
     ArcherInfo info;
 
@@ -92,6 +93,17 @@ ArcherInfo extract_parms_cpp(const NumericVector& parms,
         parms_idx++;
     } else info.seq_upper = seq_upper;
 
+
+    // param 10: start age [0, 3]
+    if (Rcpp::NumericVector::is_na(start_age)) {
+        if (parms.size() <= parms_idx) { // if not proper length...
+            stop("Not enough items for start age");
+        }
+        info.start_age = std::exp(-std::exp(parms[parms_idx]))*3;
+        parms_idx++;
+    } else info.start_age = start_age;
+
+
     return info;
 
 }
@@ -106,13 +118,14 @@ NumericVector extract_parms(const NumericVector& parms,
                             const double& pfCycleLength = NA_REAL,
                             const double& inflec = NA_REAL,
                             const double& ring_duration = NA_REAL,
-                            const double& seq_upper = NA_REAL) {
+                            const double& seq_upper = NA_REAL,
+                            const double& start_age = NA_REAL) {
 
-    ArcherInfo info = extract_parms_cpp(parms, pfCycleLength, inflec, ring_duration, seq_upper);
+    ArcherInfo info = extract_parms_cpp(parms, pfCycleLength, inflec, ring_duration, seq_upper, start_age);
 
     NumericVector fit_parms = {info.offset, info.R, static_cast<double>(info.n), info.I0,
                                info.troph_end, info.pfCycleLength, info.inflec,
-                               info.ring_duration, info.seq_upper};
+                               info.ring_duration, info.seq_upper, info.start_age};
 
     return fit_parms;
 
@@ -164,6 +177,7 @@ SEXP archer_fitN_odeint(NumericVector parms,
                         const double& inflec = NA_REAL,
                         const double& ring_duration = NA_REAL,
                         const double& seq_upper = NA_REAL,
+                        const double& start_age = NA_REAL,
                         const bool& circ_return = false,
                         const bool& seq_return = false,
                         const bool& ring_prop_return = false,
@@ -171,7 +185,7 @@ SEXP archer_fitN_odeint(NumericVector parms,
                         const bool& schiz_prop_return = false,
                         const bool& output_full_return = false) {
 
-    ArcherInfo info = extract_parms_cpp(parms, pfCycleLength, inflec, ring_duration, seq_upper);
+    ArcherInfo info = extract_parms_cpp(parms, pfCycleLength, inflec, ring_duration, seq_upper, start_age);
 
     int n = info.n;
     double n_dbl = n;
@@ -237,10 +251,10 @@ SEXP archer_fitN_odeint(NumericVector parms,
     arma::vec circ_iRBC_rep = repeat_subvector(circ_iRBC_unique, geno);
 
     // calculate ring start and end stage
-    double ring_first_stage = 0;
-        //std::round(info.start_age / info.pfCycleLength * n_dbl) + 1;
-    double ring_last_stage = std::round(info.ring_duration / info.pfCycleLength * n_dbl) + 1;
-        //std::round((info.start_age + info.ring_duration) / info.pfCycleLength * n_dbl) + 1;
+    //double ring_first_stage = 0;
+    double ring_first_stage = std::round(info.start_age / info.pfCycleLength * n_dbl) + 1;
+    //double ring_last_stage = std::round(info.ring_duration / info.pfCycleLength * n_dbl) + 1;
+    double ring_last_stage = std::round((info.start_age + info.ring_duration) / info.pfCycleLength * n_dbl) + 1;
 
 
     // calculate troph start and end stage
@@ -280,26 +294,26 @@ SEXP archer_fitN_odeint(NumericVector parms,
 
 
     // low resolution troph_prop_estim
-    arma::vec circ_troph_tot(numRows_u, arma::fill::zeros);
+   // arma::vec circ_troph_tot(numRows_u, arma::fill::zeros);
 
-    for (int j = troph_first_stage; j < troph_last_stage; ++j) {
-        circ_troph_tot += subsetMatrix.col(j);
-    }
+   // for (int j = troph_first_stage; j < troph_last_stage; ++j) {
+   //     circ_troph_tot += subsetMatrix.col(j);
+   // }
 
-    arma::vec troph_prop_estim = circ_troph_tot/circ_iRBC_unique;
+   // arma::vec troph_prop_estim = circ_troph_tot/circ_iRBC_unique;
 
 
     //  high resolution troph_prop_estim
-    arma::vec circ_troph_tot_h(numRows, arma::fill::zeros);
+    //arma::vec circ_troph_tot_h(numRows, arma::fill::zeros);
 
-    for (int j = troph_first_stage; j < troph_last_stage; ++j) {
-        circ_troph_tot_h += odeint_output.col(j);
-    }
+   // for (int j = troph_first_stage; j < troph_last_stage; ++j) {
+   //     circ_troph_tot_h += odeint_output.col(j);
+   // }
 
-    arma::vec troph_prop_estim_h = circ_troph_tot_h/circ_iRBC;
+   // arma::vec troph_prop_estim_h = circ_troph_tot_h/circ_iRBC;
 
-    // repeat the low resolution ring_prop_estim for calculating SSE
-    arma::vec troph_prop_rep = repeat_subvector(troph_prop_estim, geno);
+    // repeat the low resolution trophprop_estim for calculating SSE
+    //arma::vec troph_prop_rep = repeat_subvector(troph_prop_estim, geno);
 
 
     // low resolution schiz_prop_estim
@@ -375,18 +389,18 @@ SEXP archer_fitN_odeint(NumericVector parms,
 
 
     // calculate troph prop sse:
-    NumericVector troph_data = data["troph_prop"];
+   // NumericVector troph_data = data["troph_prop"];
 
-    arma::vec squared_diff_troph(troph_data.size());
-    for (int i = 0; i < troph_data.size(); ++i) {
-        if (NumericVector::is_na(troph_data[i])) {
-            squared_diff_troph[i] = 0.0;
-        } else {
-            squared_diff_troph[i] = std::pow(troph_data[i] - troph_prop_rep[i], 2U);
-        }
-    }
+   // arma::vec squared_diff_troph(troph_data.size());
+   // for (int i = 0; i < troph_data.size(); ++i) {
+   //     if (NumericVector::is_na(troph_data[i])) {
+   //         squared_diff_troph[i] = 0.0;
+   //     } else {
+   //         squared_diff_troph[i] = std::pow(troph_data[i] - troph_prop_rep[i], 2U);
+   //     }
+   // }
 
-    double sse_troph = arma::accu(squared_diff_troph);
+   // double sse_troph = arma::accu(squared_diff_troph);
 
 
     // calculate schiz prop sse:
@@ -404,7 +418,7 @@ SEXP archer_fitN_odeint(NumericVector parms,
     double sse_schiz = arma::accu(squared_diff_schiz);
 
 
-    double sse = sse_iRBC + sse_ring + sse_troph + sse_schiz;
+    double sse = sse_iRBC + sse_ring + sse_schiz;
 
 
     // ---- RETURN MODE ----
@@ -412,7 +426,7 @@ SEXP archer_fitN_odeint(NumericVector parms,
     if (circ_return) n_trues++;
     if (seq_return) n_trues++;
     if (ring_prop_return) n_trues++;
-    if (troph_prop_return) n_trues++;
+ //   if (troph_prop_return) n_trues++;
     if (schiz_prop_return) n_trues++;
     if (output_full_return) n_trues++;
     if (n_trues > 1) {
@@ -425,7 +439,7 @@ SEXP archer_fitN_odeint(NumericVector parms,
     if (circ_return == true) return wrap(circ_iRBC);
     if (seq_return == true) return wrap(seq_iRBC);
     if (ring_prop_return == true) return wrap(ring_prop_estim_h);
-    if (troph_prop_return == true) return wrap(troph_prop_estim_h);
+//    if (troph_prop_return == true) return wrap(troph_prop_estim_h);
     if (schiz_prop_return == true) return wrap(schiz_prop_estim_h);
     if (output_full_return == true) return wrap(odeint_output);
 
