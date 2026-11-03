@@ -389,18 +389,18 @@ SEXP archer_fitN_odeint(NumericVector parms,
 
 
     // calculate troph prop sse:
-    NumericVector troph_data = data["troph_prop"];
+    //NumericVector troph_data = data["troph_prop"];
 
-    arma::vec squared_diff_troph(troph_data.size());
-    for (int i = 0; i < troph_data.size(); ++i) {
-        if (NumericVector::is_na(troph_data[i])) {
-            squared_diff_troph[i] = 0.0;
-        } else {
-            squared_diff_troph[i] = std::pow(troph_data[i] - troph_prop_rep[i], 2U);
-        }
-    }
+    //arma::vec squared_diff_troph(troph_data.size());
+    //for (int i = 0; i < troph_data.size(); ++i) {
+    //    if (NumericVector::is_na(troph_data[i])) {
+    //        squared_diff_troph[i] = 0.0;
+    //    } else {
+    //        squared_diff_troph[i] = std::pow(troph_data[i] - troph_prop_rep[i], 2U);
+    //    }
+    //}
 
-    double sse_troph = arma::accu(squared_diff_troph);
+    //double sse_troph = arma::accu(squared_diff_troph);
 
 
     // calculate schiz prop sse:
@@ -418,7 +418,7 @@ SEXP archer_fitN_odeint(NumericVector parms,
     double sse_schiz = arma::accu(squared_diff_schiz);
 
 
-    double sse = sse_iRBC + sse_ring + sse_troph + sse_schiz;
+    double sse = sse_iRBC + sse_ring/2 + sse_schiz/2;
 
 
     // ---- RETURN MODE ----
