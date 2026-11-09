@@ -404,21 +404,21 @@ SEXP archer_fitN_odeint(NumericVector parms,
 
 
     // calculate schiz prop sse:
-    NumericVector schiz_data = data["schiz_prop"];
+    //NumericVector schiz_data = data["schiz_prop"];
 
-    arma::vec squared_diff_schiz(schiz_data.size());
-    for (int i = 0; i < schiz_data.size(); ++i) {
-        if (NumericVector::is_na(schiz_data[i])) {
-            squared_diff_schiz[i] = 0.0;
-        } else {
-            squared_diff_schiz[i] = std::pow(schiz_data[i] - schiz_prop_rep[i], 2U);
-        }
-    }
+    //arma::vec squared_diff_schiz(schiz_data.size());
+    //for (int i = 0; i < schiz_data.size(); ++i) {
+    //    if (NumericVector::is_na(schiz_data[i])) {
+   //         squared_diff_schiz[i] = 0.0;
+    //    } else {
+    //        squared_diff_schiz[i] = std::pow(schiz_data[i] - schiz_prop_rep[i], 2U);
+    //    }
+    //}
 
-    double sse_schiz = arma::accu(squared_diff_schiz);
+    //double sse_schiz = arma::accu(squared_diff_schiz);
 
 
-    double sse = sse_iRBC + sse_ring/2 + sse_schiz/2;
+    double sse = sse_iRBC + sse_ring;
 
 
     // ---- RETURN MODE ----
