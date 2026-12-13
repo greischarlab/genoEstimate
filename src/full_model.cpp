@@ -71,7 +71,7 @@ ArcherInfo extract_parms_cpp(const NumericVector& parms,
         if (parms.size() <= parms_idx) { // if not proper length...
             stop("Not enough items for inflec");
         }
-        info.inflec = std::exp(-std::exp(parms[parms_idx])) * 8.0 + 14.0;
+        info.inflec = std::exp(-std::exp(parms[parms_idx])) * 12.0 + 16.0;
         parms_idx++;
     } else info.inflec = inflec;
 
