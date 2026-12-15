@@ -41,11 +41,11 @@ ArcherInfo extract_parms_cpp(const NumericVector& parms,
     // param 2: R
     info.R = std::exp((parms[1]));
 
-    // param 3: n [4, 500]
+    // param 3: n [40, 500]
     double cv_cycleLength = std::exp(-std::exp(parms[2]));
     double result = std::round(1.0 / (cv_cycleLength * cv_cycleLength));
     info.n = static_cast<int>(result);
-    if (info.n < 4) info.n = 4;
+    if (info.n < 40) info.n = 40;
     if (info.n > 500) info.n = 500;
 
     // param 4: I0
