@@ -51,8 +51,11 @@ ArcherInfo extract_parms_cpp(const NumericVector& parms,
     // param 4: I0
     info.I0 = std::exp((parms[3]));
 
-    // param 5: troph end age [2, 23]
-    info.troph_end = std::exp(-std::exp(parms[4]))*21 + 2;
+    // param 5: troph end age as a proportion to cycle length [12, 23.5]
+    double troph_end_fraction =
+        (12.0 + 11.5 * std::exp(-std::exp(parms[4]))) / 24.0;
+
+    info.troph_end = troph_end_fraction * info.pfCycleLength;
 
     int parms_idx = 5;
 
@@ -75,12 +78,13 @@ ArcherInfo extract_parms_cpp(const NumericVector& parms,
         parms_idx++;
     } else info.inflec = inflec;
 
-    // param 8: ring_duration [3, 9]
+    // param 8: ring duration as a proportion of cycle length
     if (Rcpp::NumericVector::is_na(ring_duration)) {
         if (parms.size() <= parms_idx) { // if not proper length...
             stop("Not enough items for ring_duration");
         }
-        info.ring_duration = std::exp(-std::exp(parms[parms_idx])) * 6.0 + 3.0;
+        double ring_fraction = (3.0 + 6.0 * std::exp(-std::exp(parms[parms_idx]))) / 24.0;
+        info.ring_duration = ring_fraction * info.pfCycleLength;
         parms_idx++;
     } else info.ring_duration = ring_duration;
 
