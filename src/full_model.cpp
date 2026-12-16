@@ -55,8 +55,6 @@ ArcherInfo extract_parms_cpp(const NumericVector& parms,
     double troph_end_fraction =
         (12.0 + 11.5 * std::exp(-std::exp(parms[4]))) / 24.0;
 
-    info.troph_end = troph_end_fraction * info.pfCycleLength;
-
     int parms_idx = 5;
 
     // param 6: pfCycleLength [22, 26]
@@ -68,6 +66,8 @@ ArcherInfo extract_parms_cpp(const NumericVector& parms,
         info.pfCycleLength = pfCycleLength1 * 4.0 + 22.0;
         parms_idx++;
     } else info.pfCycleLength = pfCycleLength;
+
+    info.troph_end = troph_end_fraction * info.pfCycleLength;
 
     // param 7: inflec [14, 22]
     if (Rcpp::NumericVector::is_na(inflec)) {
